@@ -25,8 +25,17 @@
 #start{position:fixed;inset:0;z-index:6;display:grid;place-content:center;text-align:center;gap:14px;background:radial-gradient(circle at 50% 35%,#0f2a4d,#030914 70%);padding:24px}
 #start button{margin:0 auto;width:min(70vw,260px);aspect-ratio:1;border-radius:50%;border:3px solid #00f0ff;background:radial-gradient(circle,#13406e,#071226);color:#fff;font:800 18px system-ui;letter-spacing:.06em;box-shadow:0 0 40px rgba(0,240,255,.45)}
 #start p{color:#9fb6d0;max-width:420px;margin:0 auto}
-#card{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#0b1730;border-top:4px solid #345;border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .18s ease;max-height:86vh;overflow:auto}
+#card{position:fixed;inset:0;z-index:5;background:#060f22;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .16s ease;border-top:6px solid #345}
 #card.on{transform:none}
+.cb{flex:1;overflow:auto;padding:calc(10px + env(safe-area-inset-top)) 16px 12px}
+.ph{position:relative;width:100%;height:min(46vh,520px);border-radius:18px;background:#0b1730;overflow:hidden;display:grid;place-items:center;border:3px solid currentColor}
+.ph img{width:100%;height:100%;object-fit:contain;background:#000}
+.ph .phno{color:#8fa7c2;text-align:center;padding:10px}.ph .zoom{position:absolute;right:8px;bottom:8px;background:#000a;color:#fff;border-radius:8px;padding:4px 8px;font-size:12px}
+.grid2{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin-top:8px;font-size:16px}.grid2 span{color:#8fa7c2}
+.foot{padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:#0b1730;border-top:1px solid #1d3354}
+.top2{display:flex;justify-content:space-between;align-items:center;color:#8fa7c2;font-size:12px;letter-spacing:.08em;margin-bottom:8px}
+.top2 button{background:#20324f;color:#fff;border:0;border-radius:10px;padding:8px 12px;font-weight:700}
+#zoom{position:fixed;inset:0;z-index:10;background:#000;display:none;place-items:center}#zoom img{max-width:100%;max-height:100%;object-fit:contain}
 .band{border-radius:14px;padding:12px;font:800 22px/1.2 system-ui;margin:8px 0;text-align:center}
 .l1{background:#16a34a;color:#fff}.l2{background:#ffb300;color:#231a00}.l3{background:#ff8f00;color:#1f0d00}.lx{background:#c62828;color:#fff}
 .nm{font:800 28px/1.15 system-ui;margin:2px 0}.meta{color:#bcd3ea}.meta b{color:#7ff7ff;font-family:ui-monospace,monospace}
@@ -44,13 +53,14 @@ input.blin{width:100%;margin-top:8px;padding:12px;border-radius:12px;border:1px 
 .err{color:#ff8a9b;max-width:420px;margin:0 auto}
 </style></head><body>
 <video id="v" playsinline muted></video>
-<div class="top"><div><b>ONEHUB BP2 · CỔNG</b><small id="dv"></small></div><div class="sp"></div><span style="color:#56708f;font-size:11px">v3</span><button id="gal" title="Chọn ảnh từ máy">🖼</button><button id="cnt" class="z">0 chưa gửi</button></div>
+<div class="top"><div><b>ONEHUB BP2 · CỔNG</b><small id="dv"></small></div><div class="sp"></div><span style="color:#56708f;font-size:11px">v4</span><button id="gal" title="Chọn ảnh từ máy">🖼</button><button id="cnt" class="z">0 chưa gửi</button></div>
 <input type="file" id="galIn" accept="image/*" hidden>
 <div class="frame"><i></i><i></i><i></i><i></i><s></s></div>
 <div class="hint" id="hint">Đưa mã QR trên thẻ vào khung – tự nhận diện</div>
 <button id="galB" class="galB">🖼 Chọn ảnh từ máy</button>
 <div id="start"><div style="font-size:13px;letter-spacing:.2em;color:#7ff7ff">ONEHUB SAIGON BP2</div><h2 style="margin:0">Quét thẻ công nhân</h2><button id="go">CHẠM ĐỂ<br>BẬT CAMERA</button><button id="go2" class="g2">🖼 Chọn ảnh từ máy</button><p>Camera mở sẵn và quét liên tục. Lượt vào lưu trên máy, bấm <b>"chưa gửi"</b> để gửi về Trung tâm điều hành.</p><p class="err" id="err"></p></div>
-<div id="card"></div><div class="ver">v3 · 04/12</div>
+<div id="card"></div><div class="ver">v4 · 04/12</div>
+<div id="zoom"></div>
 <div id="flash"><b></b><span></span></div>
 <div id="sync"><h2 style="margin:0">Gửi về Trung tâm điều hành</h2><p id="syncTxt"></p><button class="big" id="syncGo">Gửi ngay</button><label style="color:#9fb6d0">Tên máy / người trực: <input id="dvName" style="padding:8px;border-radius:8px;border:1px solid #345;background:#081428;color:#fff"></label><button class="lnk" id="syncX">Đóng</button></div>
 <script src="jsQR.js"></script>
@@ -66,8 +76,8 @@ const dmy=s=>s?s.split('-').reverse().join('/'):'';
 const unb64=t=>{try{const s=atob(t.replace(/-/g,'+').replace(/_/g,'/'));return new TextDecoder().decode(Uint8Array.from(s,c=>c.charCodeAt(0)))}catch(e){return ''}};
 const b64=t=>{const b=new TextEncoder().encode(t);let s='';b.forEach(c=>s+=String.fromCharCode(c));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 function parse(txt){const i=txt.indexOf('#');if(i<0||txt.indexOf('6dFhgqyG5Lkdtrvj9ENZ7J')<0)return null;const seg=decodeURIComponent(txt.slice(i+1)).split('.');if(!/^w[a-z0-9]{6,12}$/.test(seg[0]||'')||!/^[123]$/.test(seg[1]||''))return null;
- const r={id:seg[0],muc:seg[1],miss:[]};const d8=x=>/^\d{8}$/.test(x)?x.slice(0,4)+'-'+x.slice(4,6)+'-'+x.slice(6):'';
- seg.slice(2).forEach(x=>{if(/^b\d{8}$/.test(x))r.bl_tu=d8(x.slice(1));else if(/^h(\d{8}|0)$/.test(x))r.han=d8(x.slice(1));else if(/^m[a-z~0]+$/.test(x))r.miss=x.slice(1).split('~').filter(k=>HS[k]);else if(/^c[A-Z]{1,4}-\d{1,6}$/.test(x))r.ma=x.slice(1);else if(/^n[A-Za-z0-9_-]{4,}$/.test(x)){try{const a=JSON.parse(unb64(x.slice(1)));r.ten=a[0];r.ntp=a[1];r.nghe=a[2];r.ns=a[3]}catch(e){}}else if(/^\d{8}$/.test(x)){if(r.muc==='2')r.bl_tu=d8(x);else r.han=d8(x)}else if(/^[a-z~]+$/.test(x))r.miss=x.split('~').filter(k=>HS[k])});return r}
+ const r={id:seg[0],muc:seg[1],miss:[],h:txt.slice(i+1)};const d8=x=>/^\d{8}$/.test(x)?x.slice(0,4)+'-'+x.slice(4,6)+'-'+x.slice(6):'';
+ seg.slice(2).forEach(x=>{if(/^b\d{8}$/.test(x))r.bl_tu=d8(x.slice(1));else if(/^h(\d{8}|0)$/.test(x))r.han=d8(x.slice(1));else if(/^m[a-z~0]+$/.test(x))r.miss=x.slice(1).split('~').filter(k=>HS[k]);else if(/^c[A-Z]{1,4}-\d{1,6}$/.test(x))r.ma=x.slice(1);else if(/^p[0-9a-f]{16,64}$/.test(x))r.asset=x.slice(1);else if(/^o[A-Za-z0-9_-]{8,}$/.test(x)){const o=unb64(x.slice(1));if(/^https:\/\/[a-z0-9.-]+(:\d+)?$/.test(o))r.orig=o}else if(/^n[A-Za-z0-9_-]{4,}$/.test(x)){try{const a=JSON.parse(unb64(x.slice(1)));r.ten=a[0];r.ntp=a[1];r.nghe=a[2];r.ns=a[3]}catch(e){}}else if(/^\d{8}$/.test(x)){if(r.muc==='2')r.bl_tu=d8(x);else r.han=d8(x)}else if(/^[a-z~]+$/.test(x))r.miss=x.split('~').filter(k=>HS[k])});return r}
 function state(r){if(r.muc==='1'&&!r.miss.length)return{lv:'1',txt:'ĐỦ HỒ SƠ',ok:true};
  if(r.muc==='2'&&r.bl_tu){const het=addD(r.bl_tu,7),con=days(het);return con>0?{lv:'2',txt:'BẢO LÃNH 7 NGÀY',con,het,ok:true,warn:con<=2}:{lv:'x',txt:'HẾT HẠN BẢO LÃNH',het,ok:false}}
  if(r.muc==='3'){const con=r.han?days(r.han):null;return con==null||con>=0?{lv:'3',txt:'THIẾU HỒ SƠ – CÓ CAM KẾT',con,het:r.han,ok:true,warn:con!=null&&con<=2}:{lv:'x',txt:'QUÁ HẠN BỔ SUNG HỒ SƠ',het:r.han,ok:false}}
@@ -76,19 +86,26 @@ let LOG=ls.get('q_log',[]);const sent=()=>LOG.filter(x=>!x.s);
 function upCnt(){const n=sent().length;$('#cnt').textContent=n+' chưa gửi';$('#cnt').className=n?'':'z';const old=sent()[0];if(old&&Date.now()-old.ts>2*3600e3)$('#hint').textContent='⚠ Có lượt vào chưa gửi quá 2 giờ – bấm "chưa gửi" để gửi về Trung tâm điều hành';}
 $('#dv').textContent=ls.get('q_dv','')||'Chưa đặt tên máy trực';
 let CUR=null,LAST={id:'',t:0},busy=false;
-function show(r){CUR=r;const st=state(r);const lvc=st.lv==='x'?'lx':'l'+st.lv;const tday=LOG.filter(x=>x.c===r.id&&x.d===today()&&x.k==='vao');
- $('#card').style.borderTopColor={l1:'#16a34a',l2:'#ffb300',l3:'#ff8f00',lx:'#c62828'}[lvc];
- $('#card').innerHTML=`<div class="nm">${esc(r.ten||'(thẻ cũ – in lại để có họ tên)')}</div><div class="meta"><b>${esc(r.ma||r.id.toUpperCase())}</b>${r.ntp?' · '+esc(r.ntp):''}${r.nghe?' · '+esc(r.nghe):''}${r.ns?' · '+esc(r.ns):''}</div>
+const PH_ORIGIN='';
+function show(r){CUR=r;const st=state(r);const lvc=st.lv==='x'?'lx':'l'+st.lv;const col={l1:'#16a34a',l2:'#ffb300',l3:'#ff8f00',lx:'#c62828'}[lvc];const tday=LOG.filter(x=>x.c===r.id&&x.d===today()&&x.k==='vao');
+ const org=r.orig||PH_ORIGIN;const ph=r.asset&&org?org+'/_blob/'+r.asset:'';const artLink=ART+'#'+(r.h||'');
+ const now=new Date();
+ $('#card').style.borderTopColor=col;
+ $('#card').innerHTML=`<div class="cb"><div class="top2"><span>ONEHUB SAIGON BP2 · THẺ CÔNG NHÂN · ${pad(now.getHours())}:${pad(now.getMinutes())}</span><button id="cBack">✕ Quét tiếp</button></div>
+ <div class="ph" style="color:${col}">${ph?`<img id="phImg" src="${esc(ph)}" alt="Ảnh công nhân"><span class="zoom">Chạm để phóng to</span>`:`<div class="phno">${r.asset?'Ảnh: in lại thẻ để hiện ảnh tại đây':'Thẻ chưa có ảnh'}</div>`}</div>
+ <div class="nm" style="margin-top:10px">${esc(r.ten||'(thẻ cũ – in lại để có họ tên)')}</div>
  <div class="band ${lvc}">${st.lv==='x'?'⛔ '+st.txt:'CẤP '+st.lv+' · '+st.txt}</div>
- ${st.con!=null&&st.lv!=='1'?`<div class="cd"><b>${st.con}</b><span>ngày còn lại<br>hết ${dmy(st.het)}</span></div>`:''}
+ ${st.con!=null&&st.lv!=='1'?`<div class="cd"><b>${st.con}</b><span>ngày còn lại · hết ${dmy(st.het)}</span></div>`:''}
  ${st.lv==='x'&&st.het?`<p class="w r">Hết hạn ${dmy(st.het)}</p>`:''}${st.warn?`<p class="w y">Sắp hết hạn – nhắc bổ sung hồ sơ</p>`:''}
- ${r.miss.length&&st.lv!=='1'?`<div class="miss"><b>Thiếu:</b> ${r.miss.map(k=>HS[k]).join(' · ')}</div>`:''}
- ${tday.length?`<p class="w y">Đã vào hôm nay lúc ${tday[tday.length-1].g}</p>`:''}
- <div class="act">${st.ok?'<button class="ok" data-k="vao">✓ CHO VÀO</button>':'<button class="bl" data-k="bl">BẢO LÃNH & CHO VÀO</button>'}<button class="no" data-k="tu_choi">■ DỪNG</button></div>
+ <div class="grid2"><span>Mã CN</span><b style="color:#7ff7ff;font-family:ui-monospace,monospace">${esc(r.ma||r.id.toUpperCase())}</b><span>Nhà thầu</span><b>${esc(r.ntp||'–')}</b><span>Tổ / nghề</span><b>${esc(r.nghe||'–')}</b><span>Năm sinh</span><b>${esc(r.ns||'–')}</b>${r.muc==='2'&&r.bl_tu?`<span>Bảo lãnh từ</span><b>${dmy(r.bl_tu)}</b>`:''}${r.han?`<span>Hạn bổ sung</span><b>${dmy(r.han)}</b>`:''}<span>Hồ sơ</span><b>${r.miss.length?'<span style="color:#ff8a9b">Thiếu: '+r.miss.map(k=>HS[k]).join(', ')+'</span>':'<span style="color:#7dffa8">Đủ</span>'}</b><span>Hôm nay</span><b>${tday.length?'Đã vào '+tday.map(x=>x.g).join(', '):'Chưa vào'}</b></div>
  ${st.ok?'':`<input class="blin" id="blin" placeholder="Người bảo lãnh" value="${esc(r.ntp?'CHT '+r.ntp:'')}">`}
- <div class="sub">Thông tin in trên thẻ · chạm ngoài để bỏ qua</div>`;
+ <p class="sub">Thông tin in trên thẻ. <a href="${esc(artLink)}" target="_blank" rel="noopener" style="color:#7ff7ff">Xem hồ sơ đầy đủ trên Trung tâm điều hành</a></p></div>
+ <div class="foot"><div class="act" style="margin:0">${st.ok?'<button class="ok" data-k="vao">✓ CHO VÀO</button>':'<button class="bl" data-k="bl">BẢO LÃNH & CHO VÀO</button>'}<button class="no" data-k="tu_choi">■ DỪNG</button></div></div>`;
  $('#card').classList.add('on');$('#card').querySelectorAll('.act button').forEach(b=>b.onclick=()=>act(b.dataset.k,st));
+ $('#cBack').onclick=e=>{e.stopPropagation();close()};
+ const im=$('#phImg');if(im){im.onerror=()=>{im.parentElement.innerHTML=`<div class="phno">Không tải được ảnh từ máy chủ.<br><a href="${esc(artLink)}" target="_blank" rel="noopener" style="color:#7ff7ff">Mở ảnh trên Trung tâm điều hành</a></div>`};im.onclick=()=>{$('#zoom').innerHTML='<img src="'+esc(ph)+'">';$('#zoom').style.display='grid'}}
  try{navigator.vibrate&&navigator.vibrate(st.ok?60:[120,80,120])}catch(e){}beep(st.ok?880:300)}
+$('#zoom').onclick=()=>{$('#zoom').style.display='none'};
 function act(k,st){const r=CUR;if(!r)return;const now=new Date();const g=pad(now.getHours())+':'+pad(now.getMinutes());let bl='',blg=0,lv=st.lv;
  if(k==='bl'){bl=($('#blin')&&$('#blin').value.trim())||'Bảo vệ cổng';blg=1;lv='2';k='vao'}else if(k==='vao'&&st.lv!=='1')bl='';
  LOG.push({u:Math.random().toString(36).slice(2,10)+now.getTime().toString(36),c:r.id,m:r.ma||'',n:r.ten||'',t:r.ntp||'',d:today(),g,k,l:lv,x:r.miss,b:bl,bg:blg,ts:now.getTime()});
@@ -97,7 +114,7 @@ function act(k,st){const r=CUR;if(!r)return;const now=new Date();const g=pad(now
 function close(){$('#card').classList.remove('on');CUR=null;LAST.t=Date.now()}
 function flash(t,bg,n){const f=$('#flash');f.style.background=bg+'ee';f.querySelector('b').textContent=t;f.querySelector('span').textContent=n||'';f.style.display='grid';setTimeout(()=>f.style.display='none',900)}
 let AC=null;function beep(fq){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=fq;g.gain.value=.08;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+.12)}catch(e){}}
-document.addEventListener('click',e=>{if($('#card').classList.contains('on')&&!e.target.closest('#card')&&!e.target.closest('#cnt'))close()});
+
 /* camera loop */
 const v=$('#v');const cv=document.createElement('canvas');const cx=cv.getContext('2d',{willReadFrequently:true});let det=null;
 async function start(){try{if('BarcodeDetector' in window){try{const f=await BarcodeDetector.getSupportedFormats();if(f.includes('qr_code'))det=new BarcodeDetector({formats:['qr_code']})}catch(e){}}
