@@ -11,6 +11,8 @@
 .sp{flex:1}
 #cnt{background:#ffb300;color:#231a00;border-radius:999px;padding:6px 12px;font-weight:800;border:0;font-size:14px}
 #cnt.z{background:#20324f;color:#bfe3ff}
+#gal{background:#20324f;color:#fff;border:0;border-radius:999px;width:38px;height:34px;font-size:17px}
+#start .g2{width:auto;aspect-ratio:auto;border-radius:14px;padding:12px 18px;font:700 16px system-ui;letter-spacing:0;box-shadow:none;border:1px solid #2d5b8a;background:#0d2440}
 .frame{position:fixed;left:50%;top:44%;width:min(72vw,320px);aspect-ratio:1;transform:translate(-50%,-50%);z-index:2;pointer-events:none}
 .frame i{position:absolute;width:22%;height:22%;border:4px solid #00f0ff;filter:drop-shadow(0 0 6px #00f0ff)}
 .frame i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0;border-radius:16px 0 0 0}.frame i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0;border-radius:0 16px 0 0}
@@ -40,10 +42,11 @@ input.blin{width:100%;margin-top:8px;padding:12px;border-radius:12px;border:1px 
 .err{color:#ff8a9b;max-width:420px;margin:0 auto}
 </style></head><body>
 <video id="v" playsinline muted></video>
-<div class="top"><div><b>ONEHUB BP2 · CỔNG</b><small id="dv"></small></div><div class="sp"></div><button id="cnt" class="z">0 chưa gửi</button></div>
+<div class="top"><div><b>ONEHUB BP2 · CỔNG</b><small id="dv"></small></div><div class="sp"></div><button id="gal" title="Chọn ảnh từ máy">🖼</button><button id="cnt" class="z">0 chưa gửi</button></div>
+<input type="file" id="galIn" accept="image/*" hidden>
 <div class="frame"><i></i><i></i><i></i><i></i><s></s></div>
 <div class="hint" id="hint">Đưa mã QR trên thẻ vào khung – tự nhận diện</div>
-<div id="start"><div style="font-size:13px;letter-spacing:.2em;color:#7ff7ff">ONEHUB SAIGON BP2</div><h2 style="margin:0">Quét thẻ công nhân</h2><button id="go">CHẠM ĐỂ<br>BẬT CAMERA</button><p>Camera mở sẵn và quét liên tục. Lượt vào lưu trên máy, bấm <b>"chưa gửi"</b> để gửi về Trung tâm điều hành.</p><p class="err" id="err"></p></div>
+<div id="start"><div style="font-size:13px;letter-spacing:.2em;color:#7ff7ff">ONEHUB SAIGON BP2</div><h2 style="margin:0">Quét thẻ công nhân</h2><button id="go">CHẠM ĐỂ<br>BẬT CAMERA</button><button id="go2" class="g2">🖼 Chọn ảnh từ máy</button><p>Camera mở sẵn và quét liên tục. Lượt vào lưu trên máy, bấm <b>"chưa gửi"</b> để gửi về Trung tâm điều hành.</p><p class="err" id="err"></p></div>
 <div id="card"></div>
 <div id="flash"><b></b><span></span></div>
 <div id="sync"><h2 style="margin:0">Gửi về Trung tâm điều hành</h2><p id="syncTxt"></p><button class="big" id="syncGo">Gửi ngay</button><label style="color:#9fb6d0">Tên máy / người trực: <input id="dvName" style="padding:8px;border-radius:8px;border:1px solid #345;background:#081428;color:#fff"></label><button class="lnk" id="syncX">Đóng</button></div>
@@ -101,6 +104,12 @@ async function loop(){if(!busy&&!CUR&&v.readyState>=2){busy=true;let txt='';try{
  busy=false;if(txt){const r=parse(txt);if(r){if(!(r.id===LAST.id&&Date.now()-LAST.t<4000)){LAST.id=r.id;show(r)}}else{$('#hint').textContent='Mã này không phải thẻ công nhân ONEHUB'}}}
  requestAnimationFrame(()=>setTimeout(loop,det?120:180))}
 $('#go').onclick=start;
+async function fromImage(f){try{const bmp=await createImageBitmap(f);let txt='';if(det){try{const r=await det.detect(bmp);if(r&&r[0])txt=r[0].rawValue}catch(e){}}
+ if(!txt){const sc=Math.min(1,1600/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);const g=c.getContext('2d');g.drawImage(bmp,0,0,c.width,c.height);const d=g.getImageData(0,0,c.width,c.height);const r=jsQR(d.data,c.width,c.height,{inversionAttempts:'attemptBoth'});if(r)txt=r.data}
+ if(!txt){alertMsg('Không thấy mã QR trong ảnh – chọn ảnh rõ hơn.');return}const r=parse(txt);if(!r){alertMsg('Mã này không phải thẻ công nhân ONEHUB.');return}$('#start').style.display='none';show(r)}catch(e){alertMsg('Không đọc được ảnh.')}}
+function alertMsg(t){if($('#start').style.display!=='none')$('#err').textContent=t;else{$('#hint').textContent=t}}
+$('#go2').onclick=$('#gal').onclick=e=>{e.stopPropagation();$('#galIn').click()};
+$('#galIn').onchange=e=>{const f=e.target.files[0];if(f)fromImage(f).finally(()=>e.target.value='')};
 /* sync */
 $('#cnt').onclick=()=>{const n=sent().length;$('#syncTxt').textContent=n?`${n} lượt quét chưa gửi (từ ${new Date(sent()[0].ts).toLocaleString('vi-VN')}). Trang Trung tâm điều hành sẽ mở – cần đăng nhập Claude trên máy này.`:'Không có lượt nào chưa gửi.';$('#dvName').value=ls.get('q_dv','');$('#sync').style.display='grid'};
 $('#syncX').onclick=()=>$('#sync').style.display='none';
